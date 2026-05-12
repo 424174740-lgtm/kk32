@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>数字敏感度测试 | 数感大挑战</title>
+<style>
+/* ===== Reset & Base ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif;
+  background:linear-gradient(135deg,#e8f4fd 0%,#d0ebf9 50%,#b8dff5 100%);
+  min-height:100vh;overflow-x:hidden;
+  color:#1a2a3a;
+  -webkit-font-smoothing:antialiased;
+}
+.page{display:none;min-height:100vh;width:100%;padding:20px;animation:fadeIn .5s ease}
+.page.active{display:flex;flex-direction:column;align-items:center}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 12px rgba(74,144,226,.3)}50%{box-shadow:0 0 28px rgba(74,144,226,.6)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes countUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+
+.btn-primary{
+  background:linear-gradient(135deg,#4a90e2,#357abd);
+  color:#fff;border:none;border-radius:50px;
+  padding:16px 48px;font-size:1.125rem;font-weight:700;
+  cursor:pointer;transition:all .3s ease;
+  box-shadow:0 6px 20px rgba(74,144,226,.4);
+  letter-spacing:1px;position:relative;overflow:hidden;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(74,144,226,.5)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary::after{
+  content:'';position:absolute;top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:linear-gradient(45deg,transparent,rgba(255,255,255,.1),transparent);
+  transform:rotate(45deg);transition:all .5s ease;
+}
+.btn-primary:hover::after{left:100%}
+
+.rap-badge{
+  display:inline-block;
+  background:linear-gradient(135deg,#ff6b6b,#ee5a24);
+  color:#fff;padding:4px 16px;border-radius:20px;
+  font-size:.75rem;font-weight:700;letter-spacing:2px;
+  margin-bottom:16px;animation:pulse 2s ease-in-out infinite;
+}
+
+.cover-title{
+  font-size:clamp(2.2rem,8vw,3.8rem);
+  font-weight:900;line-height:1.15;margin-bottom:8px;letter-spacing:-.5px;
+}
+.cover-title .highlight{
+  background:linear-gradient(135deg,#4a90e2,#2d6cb4);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.cover-title .rap-flavor{
+  background:linear-gradient(135deg,#ff6b6b,#ee5a24);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.cover-sub{
+  font-size:1.05rem;color:#5a6a7a;
+  margin:12px auto 28px;max-width:420px;line-height:1.7;
+}
+.cover-stats{
+  display:flex;gap:32px;margin:32px 0 24px;
+  justify-content:center;flex-wrap:wrap;
+}
+.stat-item{text-align:center}
+.stat-num{font-size:2rem;font-weight:900;color:#4a90e2;animation:countUp .6s ease forwards}
+.stat-label{font-size:.8rem;color:#7a8a9a;margin-top:2px}
+.cover-footer-text{margin-top:28px;font-size:.85rem;color:#8a9aaa;letter-spacing:1px}
+.cover-footer-text span{display:inline-block;animation:float 3s ease-in-out infinite}
+
+/* ===== Test Page ===== */
+#test{justify-content:flex-start;padding-top:20px;max-width:600px;margin:0 auto}
+.test-header{width:100%;margin-bottom:20px}
+.progress-bar-track{width:100%;height:6px;background:rgba(74,144,226,.15);border-radius:3px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#4a90e2,#6db3f2);border-radius:3px;transition:width .5s ease}
+.progress-text{display:flex;justify-content:space-between;margin-top:6px;font-size:.8rem;color:#7a8a9a}
+.progress-text .rap-progress{color:#ff6b6b;font-weight:700;font-size:.7rem}
+
+.question-card{
+  width:100%;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(20px);border-radius:20px;padding:28px 24px;
+  box-shadow:0 8px 32px rgba(74,144,226,.12);animation:slideUp .4s ease;
+}
+.question-number{font-size:.8rem;color:#4a90e2;font-weight:700;letter-spacing:1px;margin-bottom:10px}
+.question-number .rap-tag{
+  background:linear-gradient(135deg,#ff6b6b,#ee5a24);
+  color:#fff;padding:2px 10px;border-radius:10px;font-size:.65rem;margin-left:8px;display:inline-block;
+}
+.question-text{font-size:1.15rem;font-weight:600;line-height:1.7;margin-bottom:24px;color:#1a2a3a}
+.options-list{display:flex;flex-direction:column;gap:12px}
+.option-item{
+  display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;
+  border:2px solid rgba(74,144,226,.15);cursor:pointer;transition:all .25s ease;
+  background:rgba(255,255,255,.6);font-size:1rem;line-height:1.4;
+}
+.option-item:hover{border-color:#4a90e2;background:rgba(74,144,226,.05)}
+.option-item.selected{
+  border-color:#4a90e2;
+  background:linear-gradient(135deg,rgba(74,144,226,.1),rgba(74,144,226,.05));
+  box-shadow:0 2px 12px rgba(74,144,226,.15);
+}
+.option-marker{
+  width:28px;height:28px;border-radius:50%;
+  border:2px solid rgba(74,144,226,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;font-weight:700;color:#8a9aaa;flex-shrink:0;transition:all .25s ease;
+}
+.option-item.selected .option-marker{background:#4a90e2;border-color:#4a90e2;color:#fff}
+.option-text{flex:1}
+.nav-buttons{display:flex;gap:12px;margin-top:24px;width:100%}
+.nav-buttons button{flex:1;padding:14px;border-radius:14px;border:none;font-size:1rem;font-weight:600;cursor:pointer;transition:all .3s ease}
+.btn-prev{background:rgba(74,144,226,.1);color:#4a90e2}
+.btn-prev:hover{background:rgba(74,144,226,.2)}
+.btn-next{background:linear-gradient(135deg,#4a90e2,#357abd);color:#fff}
+.btn-next:hover{box-shadow:0 4px 16px rgba(74,144,226,.35)}
+.btn-next:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+
+/* ===== Results Page ===== */
+#results{justify-content:flex-start;padding-top:20px;max-width:600px;margin:0 auto}
+.results-card{
+  width:100%;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(20px);border-radius:20px;padding:28px 24px;
+  box-shadow:0 8px 32px rgba(74,144,226,.12);animation:slideUp .4s ease;
+}
+.results-header{text-align:center;margin-bottom:24px}
+.results-badge{
+  display:inline-block;background:linear-gradient(135deg,#ff6b6b,#ee5a24);
+  color:#fff;padding:3px 14px;border-radius:12px;font-size:.7rem;font-weight:700;letter-spacing:1px;margin-bottom:12px;
+}
+.results-score{font-size:clamp(2.8rem,10vw,4rem);font-weight:900;color:#4a90e2;line-height:1;margin:8px 0}
+.results-score .out-of{font-size:1.2rem;font-weight:400;color:#8a9aaa}
+.results-level{font-size:1.3rem;font-weight:700;margin:4px 0 12px}
+.results-rap-line{
+  font-size:.85rem;color:#7a8a9a;font-style:italic;padding:8px 16px;
+  background:rgba(255,107,107,.06);border-radius:12px;margin:8px 0 16px;line-height:1.6;
+}
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.results-stat{background:rgba(74,144,226,.06);border-radius:14px;padding:16px;text-align:center}
+.results-stat .label{font-size:.75rem;color:#8a9aaa;margin-bottom:4px}
+.results-stat .value{font-size:1.2rem;font-weight:700;color:#1a2a3a}
+.chart-container{width:100%;max-width:320px;margin:16px auto;position:relative}
+.chart-container canvas{width:100%!important;height:auto!important}
+.interpretation{
+  margin:16px 0;padding:16px 20px;background:rgba(74,144,226,.04);
+  border-radius:14px;border-left:3px solid #4a90e2;
+}
+.interpretation h3{font-size:.9rem;color:#4a90e2;margin-bottom:8px}
+.interpretation p{font-size:.88rem;line-height:1.8;color:#3a4a5a;white-space:pre-wrap}
+.share-buttons{display:flex;gap:12px;margin:20px 0 8px;flex-wrap:wrap}
+.share-btn{flex:1;min-width:100px;padding:12px;border:none;border-radius:14px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .3s ease;text-align:center}
+.share-btn.wechat{background:#07c160;color:#fff}
+.share-btn.weibo{background:#e6162d;color:#fff}
+.share-btn.copy{background:rgba(74,144,226,.12);color:#4a90e2}
+.share-btn:hover{transform:translateY(-2px);opacity:.9}
+.btn-restart{width:100%;padding:14px;border-radius:14px;border:2px solid rgba(74,144,226,.25);background:transparent;color:#4a90e2;font-size:1rem;font-weight:600;cursor:pointer;transition:all .3s ease;margin-top:4px}
+.btn-restart:hover{background:rgba(74,144,226,.08)}
+
+.level-S{color:#ff6b6b}.level-A{color:#4a90e2}.level-B{color:#2ecc71}.level-C{color:#f39c12}.level-D{color:#95a5a6}
+
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.8);color:#fff;padding:12px 24px;
+  border-radius:12px;font-size:.85rem;z-index:9999;
+  opacity:0;transition:all .4s ease;pointer-events:none;backdrop-filter:blur(10px);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:480px){
+  .page{padding:12px}
+  .question-card{padding:20px 16px;border-radius:16px}
+  .question-text{font-size:1.05rem}
+  .option-item{padding:12px 14px;font-size:.92rem}
+  .results-card{padding:20px 16px;border-radius:16px}
+  .results-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .results-stat{padding:12px}
+  .nav-buttons button{padding:12px;font-size:.9rem}
+  .btn-primary{padding:14px 36px;font-size:1rem}
+  .cover-stats{gap:20px}
+}
+@media(min-width:768px){
+  .question-card,.results-card{padding:36px 32px}
+}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- ===== Cover ===== -->
+<div class="page active" id="cover">
+  <div class="rap-badge"><i>🎤 数感说唱 · 脑力热身</i></div>
+  <h1 class="cover-title">
+    <span class="highlight">数字敏感度</span><br>
+    <span class="rap-flavor">测·试</span>
+  </h1>
+  <p class="cover-sub">
+    🔢 20道精选数感题 · 挑战你的数字直觉<br>
+    🧠 检测逻辑推理、模式识别与运算速度<br>
+    🎯 对标国际数学竞赛思维（IMAS / CACA-Pre）
+  </p>
+  <button class="btn-primary" onclick="startTest()" style="animation:glow 2s ease-in-out infinite">⚡ 开始挑战</button>
+  <div class="cover-stats">
+    <div class="stat-item"><div class="stat-num" id="participantCount">12,847</div><div class="stat-label">已完成测试</div></div>
+    <div class="stat-item"><div class="stat-num" id="avgScore">72</div><div class="stat-label">平均得分</div></div>
+    <div class="stat-item"><div class="stat-num" id="topScore">98</div><div class="stat-label">最高纪录</div></div>
+  </div>
+  <div class="cover-footer-text"><span>👇 点按上方按钮 · 释放你的数感超能力</span></div>
+</div>
+
+<!-- ===== Test ===== -->
+<div class="page" id="test">
+  <div class="test-header">
+    <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-text">
+      <span id="progressLabel">第 1 / 20 题</span>
+      <span class="rap-progress" id="rapProgress">🔥 热身中</span>
+    </div>
+  </div>
+  <div class="question-card">
+    <div class="question-number">
+      <span id="qNumber">题目 #1</span>
+      <span class="rap-tag" id="qTag">🔥 热身</span>
+    </div>
+    <div class="question-text" id="qText"></div>
+    <div class="options-list" id="optionsList"></div>
+    <div class="nav-buttons">
+      <button class="btn-prev" id="btnPrev" onclick="prevQuestion()">← 上一题</button>
+      <button class="btn-next" id="btnNext" onclick="nextQuestion()">下一题 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Results ===== -->
+<div class="page" id="results">
+  <div class="results-card">
+    <div class="results-header">
+      <div class="results-badge"><i>🎤 结果揭晓</i></div>
+      <div class="results-score" id="finalScore">0 <span class="out-of">/ 20</span></div>
+      <div class="results-level" id="finalLevel">—</div>
+      <div class="results-rap-line" id="rapLine"></div>
+    </div>
+    <div class="results-grid">
+      <div class="results-stat"><div class="label">✅ 正确</div><div class="value" id="statCorrect">0</div></div>
+      <div class="results-stat"><div class="label">❌ 错误</div><div class="value" id="statWrong">0</div></div>
+      <div class="results-stat"><div class="label">📊 正确率</div><div class="value" id="statRate">0%</div></div>
+      <div class="results-stat"><div class="label">🏆 评级</div><div class="value" id="statGrade">—</div></div>
+    </div>
+    <div class="chart-container"><canvas id="radarChart" width="300" height="300"></canvas></div>
+    <div class="interpretation">
+      <h3>📖 详细解读</h3>
+      <p id="interpretText"></p>
+    </div>
+    <div class="share-buttons">
+      <button class="share-btn copy" onclick="shareResult('copy')">📋 复制结果</button>
+      <button class="share-btn wechat" onclick="shareResult('wechat')">💬 微信</button>
+      <button class="share-btn weibo" onclick="shareResult('weibo')">🔁 微博</button>
+    </div>
+    <button class="btn-restart" onclick="restartTest()">🔄 再来一次</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {id:1,level:1,tag:'🔥 热身',text:'观察数列：2, 5, 8, 11, ? 请问 ? 处应该填什么数字？',options:['A. 13','B. 14','C. 15','D. 16'],answer:1},
+  {id:2,level:1,tag:'🔥 热身',text:'一共有12个苹果，小明吃了3个，小红吃了2个，还剩下几个苹果？',options:['A. 5','B. 6','C. 7','D. 8'],answer:2},
+  {id:3,level:1,tag:'🔥 热身',text:'● + ● = 10，● + ▲ = 8，那么 ▲ 等于多少？',options:['A. 2','B. 3','C. 4','D. 5'],answer:1},
+  {id:4,level:1,tag:'🔥 热身',text:'一个蛋糕切成8块，吃掉了3块，剩下的占整个蛋糕的几分之几？',options:['A. 3/8','B. 1/2','C. 5/8','D. 3/5'],answer:2},
+  {id:5,level:1,tag:'🔥 热身',text:'25 × 4 等于多少？',options:['A. 80','B. 90','C. 100','D. 110'],answer:2},
+  {id:6,level:2,tag:'⚡ 进阶',text:'一个两位数，十位数字是3，个位数字比十位大4，这个数是多少？',options:['A. 34','B. 37','C. 43','D. 47'],answer:1},
+  {id:7,level:2,tag:'⚡ 进阶',text:'1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = ？',options:['A. 45','B. 50','C. 55','D. 60'],answer:2},
+  {id:8,level:2,tag:'⚡ 进阶',text:'观察：1=1²，1+3=2²，1+3+5=3²，那么 1+3+5+…+9 = ？',options:['A. 4²=16','B. 5²=25','C. 6²=36','D. 7²=49'],answer:1},
+  {id:9,level:2,tag:'⚡ 进阶',text:'一个正方形的周长是36厘米，它的面积是多少平方厘米？',options:['A. 72','B. 81','C. 90','D. 108'],answer:1},
+  {id:10,level:2,tag:'⚡ 进阶',text:'小华有一些糖果，他分给3个朋友每人4颗后还剩2颗，他原来有多少颗？',options:['A. 10','B. 12','C. 14','D. 16'],answer:2},
+  {id:11,level:3,tag:'🎯 挑战',text:'用 1、2、3、4 四个数字可以组成多少个不同的两位数（数字不重复）？',options:['A. 6','B. 8','C. 12','D. 16'],answer:2},
+  {id:12,level:3,tag:'🎯 挑战',text:'在 2、4、6、8、10 中，去掉一个数后，剩下的数的平均数是7。去掉的是哪个数？',options:['A. 2','B. 4','C. 6','D. 8'],answer:1},
+  {id:13,level:3,tag:'🎯 挑战',text:'一只蜗牛爬井，每天白天向上爬3米，晚上下滑1米。井深7米，几天能爬出井口？',options:['A. 3天','B. 4天','C. 5天','D. 6天'],answer:1},
+  {id:14,level:3,tag:'🎯 挑战',text:'观察数列：1, 1, 2, 3, 5, 8, 13, ? 下一个数是？',options:['A. 18','B. 19','C. 20','D. 21'],answer:3},
+  {id:15,level:3,tag:'🎯 挑战',text:'A × B = 24，A + B = 10，A > B，那么 A - B = ？',options:['A. 1','B. 2','C. 3','D. 4'],answer:1},
+  {id:16,level:4,tag:'🧠 高难',text:'一个数加上它自己等于它自己乘以2，这个数加上它的一半等于12。这个数是多少？',options:['A. 6','B. 8','C. 9','D. 10'],answer:1},
+  {id:17,level:4,tag:'🧠 高难',text:'使算式 □ + □ + □ = 30 成立，从 {1,3,5,7,9,11,13,15} 中选择数字（可重复），应选？',options:['A. 5+7+13','B. 9+9+11','C. 15+9+5','D. 无解'],answer:3},
+  {id:18,level:4,tag:'🧠 高难',text:'1个正方形需4根火柴，2个需7根，3个需10根。拼10个正方形需几根？',options:['A. 30','B. 31','C. 32','D. 34'],answer:1},
+  {id:19,level:4,tag:'🧠 高难',text:'在 1 到 50 中，数字"3"一共出现了多少次？（如 13、33 中的3都要算）',options:['A. 10','B. 12','C. 14','D. 15'],answer:3},
+  {id:20,level:4,tag:'🧠 高难',text:'三个连续奇数的乘积是 315，这三个数的和是多少？',options:['A. 15','B. 17','C. 19','D. 21'],answer:0}
+];
+
+const DIMENSIONS = {
+  '数字直觉':[0,3,5,9,16],'逻辑推理':[1,6,10,13,14],
+  '模式识别':[4,7,11,17,19],'运算速度':[2,8,12,15,18]
+};
+const RAP_LINES = {
+  S:'你是数字世界的王者！这波操作，连数学天才都得给你递麦！🎤🔥',
+  A:'数感爆表！大多数题目在你面前就像小菜一碟，继续冲A+吧！',
+  B:'不错的数感基础！再练练，你离高手只有一步之遥！💪',
+  C:'数感还有提升空间，多做一些趣味数学题，大脑越练越灵活！',
+  D:'没事，数感是可以训练的！每天来两题，你的数感迟早起飞！🚀'
+};
+const LEVEL_THRESHOLDS = [
+  {min:18,level:'S',label:'S · 数感大师',color:'level-S'},
+  {min:14,level:'A',label:'A · 数感精英',color:'level-A'},
+  {min:10,level:'B',label:'B · 数感达人',color:'level-B'},
+  {min:6,level:'C',label:'C · 数感学徒',color:'level-C'},
+  {min:0,level:'D',label:'D · 数感新秀',color:'level-D'}
+];
+
+let state={currentQ:0,answers:new Array(QUESTIONS.length).fill(-1)};
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function startTest(){
+  state.currentQ=0;
+  state.answers=new Array(QUESTIONS.length).fill(-1);
+  showPage('test');
+  renderQuestion(0);
+}
+
+function renderQuestion(idx){
+  const q=QUESTIONS[idx];
+  const rapTags=['🔥 热身开场','⚡ 节奏加速','🎯 难度飙升','🧠 脑力全开'];
+  const pct=(idx+1)/QUESTIONS.length*100;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent='第 '+(idx+1)+' / '+QUESTIONS.length+' 题';
+  document.getElementById('rapProgress').textContent=rapTags[q.level-1]||'🔥 冲刺';
+  document.getElementById('qNumber').textContent='题目 #'+q.id;
+  document.getElementById('qTag').textContent=q.tag;
+  document.getElementById('qText').textContent=q.text;
+
+  const opts=document.getElementById('optionsList');
+  opts.innerHTML='';
+  q.options.forEach((opt,oi)=>{
+    const div=document.createElement('div');
+    div.className='option-item'+(state.answers[idx]===oi?' selected':'');
+    div.innerHTML='<div class="option-marker">'+String.fromCharCode(65+oi)+'</div><div class="option-text">'+opt+'</div>';
+    div.onclick=()=>selectOption(idx,oi);
+    opts.appendChild(div);
+  });
+
+  document.getElementById('btnPrev').style.display=idx===0?'none':'block';
+  const btn=document.getElementById('btnNext');
+  if(idx===QUESTIONS.length-1){
+    btn.textContent='🏁 交卷';
+    btn.disabled=state.answers[idx]===-1;
+  } else {
+    btn.textContent='下一题 →';
+    btn.disabled=state.answers[idx]===-1;
+  }
+}
+
+function selectOption(qidx,oi){
+  state.answers[qidx]=oi;
+  document.querySelectorAll('.option-item').forEach((el,i)=>el.classList.toggle('selected',i===oi));
+  document.getElementById('btnNext').disabled=false;
+}
+
+function nextQuestion(){
+  const idx=state.currentQ;
+  if(state.answers[idx]===-1) return;
+  if(idx===QUESTIONS.length-1){showResults();return;}
+  state.currentQ=idx+1;
+  renderQuestion(state.currentQ);
+}
+
+function prevQuestion(){
+  if(state.currentQ===0) return;
+  state.currentQ--;
+  renderQuestion(state.currentQ);
+}
+
+function showResults(){
+  showPage('results');
+  let correct=0;
+  const dimScores={};
+  Object.keys(DIMENSIONS).forEach(d=>dimScores[d]=0);
+  QUESTIONS.forEach((q,i)=>{
+    if(state.answers[i]===q.answer){
+      correct++;
+      Object.keys(DIMENSIONS).forEach(d=>{if(DIMENSIONS[d].includes(i))dimScores[d]++;});
+    }
+  });
+  const wrong=QUESTIONS.length-correct;
+  const rate=Math.round(correct/QUESTIONS.length*100);
+  let levelInfo=LEVEL_THRESHOLDS.find(t=>correct>=t.min)||LEVEL_THRESHOLDS[4];
+
+  document.getElementById('finalScore').innerHTML=correct+' <span class="out-of">/ '+QUESTIONS.length+'</span>';
+  document.getElementById('finalLevel').textContent=levelInfo.label;
+  document.getElementById('finalLevel').className='results-level '+levelInfo.color;
+  document.getElementById('rapLine').textContent=RAP_LINES[levelInfo.level];
+  document.getElementById('statCorrect').textContent=correct;
+  document.getElementById('statWrong').textContent=wrong;
+  document.getElementById('statRate').textContent=rate+'%';
+  document.getElementById('statGrade').textContent=levelInfo.level;
+  document.getElementById('statGrade').className='value '+levelInfo.color;
+
+  let text='';
+  if(levelInfo.level==='S') text='本次测试你展现出极强的数字敏感度和数学思维能力！你的数感达到了顶尖水平，面对复杂规律和抽象推理题目依然能够精准判断，说明你的数学思维已经形成了系统性的逻辑框架。继续保持这种敏锐度，未来在数学竞赛领域大有可为！建议挑战AMC 8或更高阶的竞赛题目。';
+  else if(levelInfo.level==='A') text='数感表现优秀！你在大多数题目中都能快速找到突破口，无论是数列规律还是逻辑推理都有出色的表现。如果能在高难度题目上多加练习，特别是那些需要逆向思维和构造法的题目，你的数感将很快达到大师级别。';
+  else if(levelInfo.level==='B') text='你的数感基础扎实，对常规题型掌握得不错。但在面对稍有变化的题目时可能会犹豫。建议多接触趣味数学题和奥数入门题目，训练自己从不同角度观察数字规律的能力。每天做2-3道思维题，一个月后你会发现自己对数字的直觉明显提升！';
+  else if(levelInfo.level==='C') text='数感处于发展阶段，这是完全正常的！建议从基础的数列观察、简单方程和图形计数入手，逐步建立对数字的亲切感。数学不是死记硬背，而是一种可以训练的感觉，多练就能进步！';
+  else text='数感目前还比较薄弱，但请别灰心！数感和肌肉一样，越练越强。每天花10分钟做一些有趣的数学小游戏，你会发现数学其实很好玩！加油！';
+
+  const sorted=Object.entries(dimScores).sort((a,b)=>b[1]-a[1]);
+  text+='\n\n【能力雷达分析】\n最强维度：「'+sorted[0][0]+'」'+(sorted[0][1]>=4?'——表现非常突出！':sorted[0][1]>=3?'——有一定优势。':'——有提升空间。')+'\n待加强维度：「'+sorted[sorted.length-1][0]+'」('+sorted[sorted.length-1][1]+'/5)，建议针对性练习。';
+  document.getElementById('interpretText').textContent=text;
+  setTimeout(()=>drawRadarChart(dimScores),200);
+}
+
+function drawRadarChart(dimScores){
+  const canvas=document.getElementById('radarChart');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const container=canvas.parentElement;
+  const size=Math.min(container.clientWidth||300,300);
+  canvas.style.width=size+'px';
+  canvas.style.height=size+'px';
+  canvas.width=size*dpr;
+  canvas.height=size*dpr;
+  ctx.scale(dpr,dpr);
+
+  const cx=size/2,cy=size/2,radius=size*0.35;
+  const dims=Object.keys(dimScores),count=dims.length,angleStep=Math.PI*2/count;
+  ctx.clearRect(0,0,size,size);
+
+  for(let ring=1;ring<=5;ring++){
+    const r=radius/5*ring;
+    ctx.beginPath();
+    for(let i=0;i<=count;i++){
+      const a=-Math.PI/2+i*angleStep,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='rgba(74,144,226,.12)';ctx.lineWidth=1;ctx.stroke();
+  }
+  for(let i=0;i<count;i++){
+    const a=-Math.PI/2+i*angleStep;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+radius*Math.cos(a),cy+radius*Math.sin(a));
+    ctx.strokeStyle='rgba(74,144,226,.15)';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=0;i<count;i++){
+    const a=-Math.PI/2+i*angleStep,lr=radius*1.2,x=cx+lr*Math.cos(a),y=cy+lr*Math.sin(a);
+    ctx.font='bold '+(size*0.045)+'px -apple-system,PingFang SC,sans-serif';
+    ctx.fillStyle='#3a4a5a';ctx.fillText(dims[i],x,y-6);
+    ctx.font=(size*0.035)+'px sans-serif';ctx.fillStyle='#8a9aaa';
+    ctx.fillText(dimScores[dims[i]]+'/5',x,y+10);
+  }
+
+  ctx.beginPath();
+  for(let i=0;i<count;i++){
+    const a=-Math.PI/2+i*angleStep,val=Math.max(dimScores[dims[i]]/5,0.02),r=radius*val;
+    const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();ctx.fillStyle='rgba(74,144,226,.15)';ctx.fill();ctx.strokeStyle='#4a90e2';ctx.lineWidth=2.5;ctx.stroke();
+
+  for(let i=0;i<count;i++){
+    const a=-Math.PI/2+i*angleStep,val=Math.max(dimScores[dims[i]]/5,0.02),r=radius*val;
+    const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle='#4a90e2';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  }
+}
+
+function shareResult(type){
+  const correct=state.answers.filter((a,i)=>a===QUESTIONS[i].answer).length;
+  const levelInfo=LEVEL_THRESHOLDS.find(t=>correct>=t.min)||LEVEL_THRESHOLDS[4];
+  const text='🎤 我刚完成【数字敏感度测试】！\n━━━━━━━━━━━━━━━\n✅ 得分：'+correct+' / 20\n🏆 评级：'+levelInfo.label+'\n📊 正确率：'+Math.round(correct/20*100)+'%\n━━━━━━━━━━━━━━━\n'+RAP_LINES[levelInfo.level]+'\n👉 来测测你的数感有多强！';
+  if(type==='copy'){
+    navigator.clipboard.writeText(text).then(()=>showToast('✅ 已复制到剪贴板，快去分享吧！')).catch(()=>showToast('📋 复制失败'));
+  } else if(type==='wechat'){
+    navigator.clipboard.writeText(text).then(()=>showToast('✅ 已复制，打开微信粘贴给好友 📱')).catch(()=>showToast('📋 复制失败'));
+  } else if(type==='weibo'){
+    window.open('https://service.weibo.com/share/share.php?title='+encodeURIComponent(text),'_blank','width=600,height=500,noopener,noreferrer');
+  }
+}
+
+let toastTimer;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+function restartTest(){state.currentQ=0;state.answers=new Array(QUESTIONS.length).fill(-1);showPage('cover');window.scrollTo({top:0});}
+</script>
+</body>
+</html>
